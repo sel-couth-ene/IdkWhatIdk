@@ -34,8 +34,19 @@
 - B1 already asks for brainstorm-15-then-select, i.e. D1 *simulated* in one prompt. Phase 2 must beat that,
   not a strawman.
 
+### Real-API smoke test (2026-12-02): synthetic paper, 1 seed. NOT a result
+Ran the whole harness against the real API on the ~1.5k-token synthetic test PDF (`tests/conftest.py`).
+Purpose: check that every call works end to end. The paper is fake and repetitive, so its scores mean nothing.
+- All 28 calls succeeded: structured outputs validated, 12 system claims, 13 eval claims. Total cost $0.15.
+- Most of the cost is the Opus eval answerer ($0.08 of $0.15). Judging on Haiku cost $0.005.
+- Sanity check on metric 4: B0's output was coded `full` leakage on all 5 questions, and that's correct. Plain
+  Claude wrote the answers right under the questions ("The reported answer is no: RMSE was flat…"), which is
+  Teo's over-assistance in miniature. B1's leaks were coded partial on 2 of 5 questions, also correct: those
+  question stems presupposed the interpretation.
+- Latency: calls are sequential, so ~2 min for one seed. Parallelising the eval calls is a Phase 2 nice-to-have.
+
 ### Blocked (needs the user)
-1. No `ANTHROPIC_API_KEY` in the environment.
+1. ~~No API key~~: key provided 2026-12-02 (session only; not stored in the repo).
 2. Network policy blocks `cicl.stanford.edu`, `arxiv.org` and `escholarship.org`. The PDFs can't be fetched, and
    the held-out CogSci papers can't be chosen from here.
 3. PaperIngest is tested only on a synthetic single-column PDF. CogSci papers are two-column; heading
