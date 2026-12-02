@@ -1,0 +1,36 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	mapper(mapper)
+	supervisor(supervisor)
+	listener(listener)
+	prober(prober)
+	selector(selector)
+	ask_student(ask_student)
+	diagnoser(diagnoser)
+	compass_writer(compass_writer)
+	review(review)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> mapper;
+	ask_student --> diagnoser;
+	compass_writer --> review;
+	diagnoser --> supervisor;
+	listener --> supervisor;
+	mapper --> supervisor;
+	prober --> selector;
+	review -. &nbsp;end&nbsp; .-> __end__;
+	review -.-> listener;
+	selector -.-> ask_student;
+	selector -.-> compass_writer;
+	supervisor -. &nbsp;end&nbsp; .-> __end__;
+	supervisor -.-> compass_writer;
+	supervisor -.-> listener;
+	supervisor -.-> prober;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+
