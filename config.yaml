@@ -31,6 +31,14 @@ caps:
   seeds: 5                    # eval seeds per paper per condition
   max_seeds: 10
 
+scoring:                      # InfoGainScorer (rqe/core/scoring.py)
+  prior_p_known: 0.2          # flat P(student knows claim) until the LearnerModel exists (Phase 4)
+  lambda_generic: 0.5         # score *= 1 - lambda * genericness
+  min_k: 3
+  min_gain: 0.05              # stop adding questions below this marginal gain (weight units)
+  leak_fallback_penalty: 0.2  # leaking candidates are only used if < min_k clean ones exist
+  parallel: 8                 # concurrent scorer calls
+
 paths:
   cache_dir: ~/.rqe/cache
   learner_db: ~/.rqe/learner.db

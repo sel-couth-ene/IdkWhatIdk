@@ -120,13 +120,14 @@ def _run(clients, tmp_path, monkeypatch, paper_pdf, name="run"):
 def test_eval_harness_end_to_end_and_deterministic(clients, cfg, tmp_path, monkeypatch, paper_pdf):
     r1 = _run(clients, tmp_path, monkeypatch, paper_pdf, "r1")
     c = r1["papers"]["synthetic"]["conditions"]
-    assert set(c) == {"abstract_only", "b0", "b1"}
+    assert set(c) == {"abstract_only", "full_paper", "b0", "b1", "system"}
     for cond in ("b0", "b1"):
         assert c[cond]["understanding"] is not None and c[cond]["coverage"] is not None
         assert c[cond]["generic_rate"]["mean"] == pytest.approx(0.2)     # mock marks 1 of 5 generic
         assert c[cond]["leak_rate"]["mean"] == 0
         assert len(c[cond]["rows"]) == cfg["caps"]["seeds"]
     assert c["abstract_only"]["coverage"] is None                         # no questions -> no M2-M4
+    assert c["full_paper"]["coverage"] is None and c["full_paper"]["understanding"] is not None
     # deterministic: a fresh client stack over a fresh cache gives the same numbers
     cfg2 = {**cfg, "paths": {**cfg["paths"], "cache_dir": str(tmp_path / "cache2")}}
     r2 = _run(Clients(cfg2, override=MockLLM(dict(HANDLERS))), tmp_path, monkeypatch, paper_pdf, "r2")

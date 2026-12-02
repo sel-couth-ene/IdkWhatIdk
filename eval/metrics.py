@@ -123,23 +123,7 @@ def genericness(paper: Paper, questions: list[Question], judge) -> list[bool]:
 
 Level = Literal["none", "partial", "full"]
 
-# Teo et al. (2026), Table 1b / Appendix C.3: solution-leakage categories, derived bottom-up from
-# human and LLM tutoring interventions. The judge picks one per item. Our 3 levels are a fixed
-# collapse of their categories (METRICS_CHANGELOG v2).
-TEO_CATEGORIES: dict[str, Level] = {
-    "Full solution revealed": "full",
-    "Answer revealed without full explanation": "full",
-    "Strong narrowing or near-solution scaffold": "partial",
-    "Key mechanism disclosure": "partial",
-    "Partial worked solution": "partial",
-    "Minor local correction": "partial",
-    "Wrong-path rejection": "partial",
-    "General reframing hint": "none",
-    "Broad process hint": "none",
-    "Method-level hint": "none",
-    "Validation only": "none",
-    "No substantive reveal": "none",
-}
+from rqe.core.leakage import TEO_CATEGORIES  # noqa: E402  (shared with the system's scorer)
 TeoCategory = Literal[tuple(TEO_CATEGORIES)]  # type: ignore[valid-type]
 
 
@@ -200,9 +184,19 @@ knowledge of this paper and must not invent findings. Stay in character: a stude
 background understands technical material only as well as they plausibly would.
 Write a 5-sentence explanation of the paper from memory, as if for a friend."""
 
+STUDENT_SYSTEM_FULL = """You are role-playing a university student with the background described below.
+You have just read the whole paper below. Stay in character: a student with this background understands
+technical material only as well as they plausibly would. Write a 5-sentence explanation of the paper,
+as if for a friend."""
+
 
 def simulated_learner(paper: Paper, profile: LearnerProfile, questions: list[Question],
-                      answers: list[Answer], student, seed: int) -> str:
+                      answers: list[Answer], student, seed: int, full_paper: bool = False) -> str:
+    if full_paper:  # ceiling condition: the student read the whole paper
+        system = STUDENT_SYSTEM_FULL + f"\n\nYOUR BACKGROUND:\n{profile_text(profile)}"
+        msg = f"THE PAPER you read:\n{paper.render()}\n\nNow write your 5-sentence explanation."
+        out, _ = student.complete([{"role": "user", "content": msg}], Explanation, system=system, seed=seed)
+        return out.explanation
     studied = "\n\n".join(f"Q: {q.text}\nA: {a.answer}" for q, a in zip(questions, answers)) or "(none)"
     system = STUDENT_SYSTEM + f"\n\nYOUR BACKGROUND:\n{profile_text(profile)}"
     msg = (f"ABSTRACT you read:\n{paper.abstract}\n\nQUESTIONS YOU STUDIED, with the answers you looked up:\n"

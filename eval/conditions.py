@@ -68,3 +68,19 @@ def run_baseline(name: str, paper: Paper, notes: str, profile: LearnerProfile, s
 def abstract_only(*_args, **_kw) -> QuestionSet:
     """Floor: the simulated student gets the abstract and no questions."""
     return QuestionSet(condition="abstract_only", questions=[], user_facing="")
+
+
+def run_system(paper: Paper, notes: str, profile: LearnerProfile, seed: int, clients, claims, tags: dict) -> QuestionSet:
+    """The Right Question Engine (Phase 2 pipeline). It gets the same paper text, notes and profile as the
+    baselines, plus its OWN system claims, never the eval claims."""
+    from rqe.orchestrator import prepare_questions
+
+    prep = prepare_questions(paper, clients=clients, profile_text=profile_text(profile), notes=notes,
+                             seed=seed, claims=claims, tags=tags)
+    qs = [Question(text=pk.candidate.text, section_ids=pk.candidate.anchors) for pk in prep.picks]
+    return QuestionSet(condition="system", questions=qs, user_facing=prep.user_facing())
+
+
+def full_paper(*_args, **_kw) -> QuestionSet:
+    """Ceiling: the simulated student reads the whole paper instead of Q/A pairs."""
+    return QuestionSet(condition="full_paper", questions=[], user_facing="")

@@ -28,7 +28,7 @@ from . import conditions as C
 from . import metrics as M
 
 EVAL_DIR = Path(__file__).parent
-CONDITIONS = ("abstract_only", "b0", "b1")  # Phase 2 adds "system"
+CONDITIONS = ("abstract_only", "full_paper", "b0", "b1", "system")
 
 
 def load_papers(ids: list[str] | None, final: bool) -> list[dict]:
@@ -93,6 +93,10 @@ def run(paper_ids: list[str] | None = None, conds: tuple[str, ...] = CONDITIONS,
                 gen_tags = dict(paper=pid, phase="generate", condition=cond)
                 if cond == "abstract_only":
                     qs = C.abstract_only()
+                elif cond == "full_paper":
+                    qs = C.full_paper()
+                elif cond == "system":
+                    qs = C.run_system(paper, notes, prof, seed, clients, sys_claims, gen_tags)
                 else:
                     qs = C.run_baseline(cond, paper, notes, prof, seed,
                                         clients.get("baseline").with_tags(**gen_tags),
@@ -110,7 +114,7 @@ def run(paper_ids: list[str] | None = None, conds: tuple[str, ...] = CONDITIONS,
                                leak_categories=leak.categories, leak_overall_category=leak.overall_category,
                                leak_rate=sum(l != "none" for l in leak.per_question) / len(leak.per_question))
                 expl = M.simulated_learner(paper, prof, qs.questions, answers, ev("sim_student", condition_seed=seed),
-                                           seed=seed)
+                                           seed=seed, full_paper=(cond == "full_paper"))
                 ecov = M.judge_coverage(claims, expl, ev("judge", m="understanding"))
                 row.update(explanation=expl, understanding=M.weighted_coverage(claims, ecov),
                            understanding_by_claim=ecov)

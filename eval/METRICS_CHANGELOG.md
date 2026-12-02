@@ -46,3 +46,16 @@ content hash. Every condition's questions are answered by the same eval answerer
 - **Why:** v1's levels were my own definitions, written because the paper couldn't be read. Now that it's uploaded,
   the metric follows the paper, as v1 said it would.
 - **Results seen before the change?** Only the synthetic-paper smoke test, which is not a result. No real-paper results existed.
+
+### v3 (2026-12-02): B1 strengthened, ceiling condition added (after Phase 1 results, at the user's request)
+- **B1 v2** (`eval/baselines/b1.md`); v1 is kept as `b1_v1.md` and stays runnable as condition `b1_v1`.
+  Phase 1 showed v1 losing to B0 on M1. Reading the outputs, its no-generic, no-leak and profile rules pushed it
+  toward narrow methods questions. v2 keeps every v1 rule but adds: choose the set that TOGETHER covers the
+  most must-know claims, broad but paper-specific questions are good, statistics only if the main results need them,
+  and an example of neutral phrasing. This makes the opponent stronger, never weaker. It was revised once, not
+  tuned in a loop against M1.
+- **`full_paper` ceiling:** the simulated student reads the whole paper (`Paper.render()`) instead of Q/A pairs, then writes the
+  same 5 sentences, judged identically. It gives the best score this 5-sentence, 15-claim format allows.
+- **The bar** for the system is the best baseline per paper (max of B0 and B1 on M1).
+- **Metric definitions (M1-M4) are unchanged.**
+- **Results seen before the change?** Yes: the Phase 1 baseline results (RESULTS.md). No system results existed.

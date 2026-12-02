@@ -91,7 +91,44 @@ def _leak(messages, system, seed):
     return {"overall": item, "per_question": [item] * n}
 
 
+def _gen(messages, system, seed):
+    msg = messages[-1]["content"]
+    ids = re.findall(r"^(K\d+) \[", msg, flags=re.M)
+    n = int(re.search(r"Write (\d+) candidates", msg).group(1))
+    types = ["result", "clarification", "mechanism", "design_choice", "falsification", "connection"]
+    return {"questions": [{"text": f"Candidate {i} (seed {seed}) about {ids[i % len(ids)]}?", "qtype": types[i % 6],
+                           "section_ids": ["S3"], "target_claim_ids": [ids[i % len(ids)]]} for i in range(n)]}
+
+
+def _hidden_answers(messages, system, seed):
+    qs = re.findall(r"^(\d+)\. (.+)$", messages[-1]["content"], flags=re.M)
+    return {"answers": [{"index": int(i), "answer": f"HIDDEN-ANSWER-{i}: the secret finding for {q[:30]}",
+                         "section_ids": ["S4"], "answerable_from_paper": True} for i, q in qs]}
+
+
+def _cand_judge(messages, system, seed):
+    msg = messages[-1]["content"]
+    ids = re.findall(r"^(K\d+): ", msg, flags=re.M)
+    target = re.search(r"about (K\d+)\?", msg)
+    t = target.group(1) if target else None
+    leak = "Answer revealed without full explanation" if "Candidate 1 " in msg else "No substantive reveal"
+    best = "Candidate 2 " in msg  # most attractive candidate: the leak gate must strike it
+    return {"coverage": [{"claim_id": k, "coverage": 1.0 if (k == t or best) else 0.1} for k in ids],
+            "generic": 0.0, "leak_category": leak}
+
+
+def _gate(messages, system, seed):
+    qs = re.findall(r"^(\d+)\. (.+)$", messages[-1]["content"].split("QUESTIONS:")[-1], flags=re.M)
+    return {"items": [{"index": int(i), "reason": "mock",
+                       "leak_category": "Key mechanism disclosure" if "Candidate 2 " in q else "No substantive reveal"}
+                      for i, q in qs]}
+
+
 HANDLERS = {
+    "GateResult": _gate,
+    "GenQuestions": _gen,
+    "HiddenAnswers": _hidden_answers,
+    "CandidateJudgement": _cand_judge,
     "ClaimSet": _claims,
     "text": _baseline_text,
     "Extracted": _extract,

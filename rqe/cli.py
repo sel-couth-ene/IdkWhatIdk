@@ -37,7 +37,7 @@ def claims(pdf: Path, eval_side: bool = typer.Option(False, "--eval", help="extr
 
 @app.command("eval")
 def eval_cmd(papers: Optional[str] = typer.Option(None, help="comma-separated paper ids from eval/papers.yaml"),
-             conditions: str = typer.Option("abstract_only,b0,b1"),
+             conditions: str = typer.Option("abstract_only,full_paper,b0,b1,system"),
              seeds: Optional[int] = None, profile: str = "default",
              final: bool = typer.Option(False, help="allow held-out papers (logged)")):
     """Run the evaluation harness (metrics 1-4) and write eval/runs/<timestamp>/."""
