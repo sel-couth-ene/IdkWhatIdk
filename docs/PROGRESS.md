@@ -52,5 +52,31 @@ Purpose: check that every call works end to end. The paper is fake and repetitiv
 3. PaperIngest is tested only on a synthetic single-column PDF. CogSci papers are two-column; heading
    detection needs checking on the real PDFs (`rqe ingest <pdf>` prints the sections).
 
-### Next (Phase 2, after ✋)
-QuestionGenerator, Answerer, InfoGainScorer, greedy selection, then the `system` condition in `rqe eval`.
+## Phase 2: the engine (2026-12-02)
+
+### Built
+- `rqe/core/scoring.py` (shared core): `expected_gain`, `greedy_select` (marginal coverage of unknown claims,
+  genericness penalty, leakage as a constraint with fallback only if fewer than min_k clean candidates).
+- `rqe/modes/paper/generator.py`: QuestionGenerator (15 typed candidates aimed at low-p claims), hidden Answerer
+  (one call for all candidates), per-candidate scorer judgement on Haiku (coverage per system claim, genericness, Teo
+  leak category), and the **leak gate**.
+- `rqe/orchestrator.py: prepare_questions`. `rqe/core/hidden.py`: HiddenStore (its repr never prints answers).
+- Eval: the `system` condition, a `full_paper` ceiling, and B1 v2 (METRICS_CHANGELOG v3).
+- 23 offline tests, including greedy diversity, a known-claim penalty, leak exclusion, determinism, and a check that
+  the system never sees eval claims.
+
+### Found while building
+- On the first real run (Brockbank seed 0), the Haiku scorer coded *"What explanations do the authors offer for why deep
+  questions did not improve accuracy…"* as no leakage. It's a presupposition leak. Fix: a strict **leak gate** on
+  the final picks with the stronger `checker` model (Sonnet). A leaking pick is struck and the selection reruns.
+  On that run it struck 5 of 9 checked candidates. That counts as development on a dev paper; held-out papers
+  still aren't chosen.
+
+### Single-prompt check (D-rule)
+- QuestionGenerator: about the same as B1 without the final pick. Matchable by one prompt; its job is volume and variety.
+- Answerer: matchable by one prompt. The value is that answers are hidden and used for measurement.
+- InfoGainScorer + greedy selection: **not** matchable. B1 v2 asks the model to imagine coverage; here answers are
+  generated and coverage is judged per claim and summed.
+- Leak gate: a single prompt can be *told* not to leak (B1 is), but it can't check its own output before you see it.
+  That step makes D3 for question text an enforced check rather than a request.
+- Cost: about $0.15 and 30 s per paper for the system, against about $0.03 and 10 s for a single prompt (≈5x).
