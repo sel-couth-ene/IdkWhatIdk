@@ -1,0 +1,4 @@
+name: stats-strong
+description: "Final-year undergraduate in statistics with a psychology minor. Fluent in regression, Bayesian multilevel models and model comparison; less familiar with social-cognition theory."
+known_concepts: [Bayesian multilevel regression, brms, LOO-CV / elpd, RMSE, information theory, pre-registration]
+weak_concepts: [social cognition theories, personality psychology, conversation research]

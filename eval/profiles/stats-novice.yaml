@@ -1,0 +1,4 @@
+name: stats-novice
+description: "First-year undergraduate, no statistics beyond high school. Comfortable with the psychology concepts, intimidated by methods and results sections."
+known_concepts: [the Big Five, what an experiment is]
+weak_concepts: [regression, p-values, Bayesian inference, multilevel models, effect sizes, cross-validation, RMSE]

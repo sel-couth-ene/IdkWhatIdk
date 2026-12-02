@@ -1,0 +1,51 @@
+# Right Question Engine configuration.
+# Every agent role picks its provider + model here. Swapping a specialist = edit this file.
+# Model IDs checked against platform.claude.com/docs/en/about-claude/models/overview on 2026-12-02.
+
+defaults:
+  provider: anthropic
+  max_tokens: 16000
+  effort: medium
+  fallbacks: default          # server-side refusal fallback; set null for models without it (Haiku)
+
+roles:
+  # --- system (mode 1: read a paper) ---
+  reference_model:    {model: claude-sonnet-5-5, effort: high}
+  question_generator: {model: claude-sonnet-5-5}
+  answerer:           {model: claude-sonnet-5-5}
+  scorer:             {model: claude-haiku-5-5, effort: low, fallbacks: null}
+  confusion_detector: {model: claude-sonnet-5-5}
+  checker:            {model: claude-sonnet-5-5}
+  # --- baselines: same generator model as the system, so the comparison is prompt vs pipeline, not model vs model
+  baseline:           {model: claude-sonnet-5-5}
+  # --- eval side (never seen by the system) ---
+  eval_reference:     {model: claude-opus-5-5, effort: high}   # the claims the judge scores against
+  eval_answerer:      {model: claude-opus-5-5}                 # answers every condition's questions, same model for all
+  sim_student:        {model: claude-haiku-5-5, fallbacks: null}
+  judge:              {model: claude-haiku-5-5, fallbacks: null}
+
+caps:
+  n_candidates: 15            # QuestionGenerator default
+  max_candidates: 25          # hard cap
+  final_k: 5                  # questions shown to the student (3-5)
+  seeds: 5                    # eval seeds per paper per condition
+  max_seeds: 10
+
+scoring:                      # InfoGainScorer (rqe/core/scoring.py)
+  prior_p_known: 0.2          # flat P(student knows claim) until the LearnerModel exists (Phase 4)
+  lambda_generic: 0.5         # score *= 1 - lambda * genericness
+  min_k: 3
+  min_gain: 0.05              # stop adding questions below this marginal gain (weight units)
+  leak_fallback_penalty: 0.2  # leaking candidates are only used if < min_k clean ones exist
+  parallel: 8                 # concurrent scorer calls
+
+paths:
+  cache_dir: ~/.rqe/cache
+  learner_db: ~/.rqe/learner.db
+  runs_dir: eval/runs
+
+# USD per million tokens (5-minute cache writes = 1.25x input).
+pricing:
+  claude-opus-5-5:   {input: 4.00, output: 20.00, cache_read: 0.20, cache_write: 5.00}
+  claude-sonnet-5-5: {input: 2.00, output: 10.00, cache_read: 0.10, cache_write: 2.50}
+  claude-haiku-5-5:  {input: 0.10, output: 0.50,  cache_read: 0.01, cache_write: 0.125}
