@@ -137,7 +137,7 @@ def test_eval_harness_end_to_end_and_deterministic(clients, cfg, tmp_path, monke
 
 def test_judges_are_blind_to_condition(clients, mock, tmp_path, monkeypatch, paper_pdf):
     _run(clients, tmp_path, monkeypatch, paper_pdf)
-    judged = [c for c in mock.calls if c["schema"] in ("CoverageJudgement", "GenericJudgement", "LeakJudgement")]
+    judged = [c for c in mock.calls if c["schema"] in ("CoverageJudgement", "GenericJudgement", "LeakRaw")]
     assert judged
     for c in judged:
         blob = (c["system"] or "") + json.dumps(c["messages"])
@@ -148,7 +148,7 @@ def test_judges_are_blind_to_condition(clients, mock, tmp_path, monkeypatch, pap
 def test_eval_claims_not_system_claims_are_the_rubric(clients, mock, tmp_path, monkeypatch, paper_pdf):
     _run(clients, tmp_path, monkeypatch, paper_pdf)
     for c in mock.calls:
-        if c["schema"] in ("CoverageJudgement", "LeakJudgement"):
+        if c["schema"] in ("CoverageJudgement", "LeakRaw"):
             assert "eval claim" in c["messages"][0]["content"] and "sys claim" not in c["messages"][0]["content"]
 
 

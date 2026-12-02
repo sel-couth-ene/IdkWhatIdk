@@ -87,7 +87,8 @@ def _generic(messages, system, seed):
 
 def _leak(messages, system, seed):
     n = int(re.search(r"(\d+) items\)", messages[-1]["content"]).group(1))
-    return {"overall": "none", "per_question": ["none"] * n}
+    item = {"category": "No substantive reveal", "reason": "mock"}
+    return {"overall": item, "per_question": [item] * n}
 
 
 HANDLERS = {
@@ -98,7 +99,7 @@ HANDLERS = {
                                   "answerable_from_paper": True},
     "CoverageJudgement": _coverage,
     "GenericJudgement": _generic,
-    "LeakJudgement": _leak,
+    "LeakRaw": _leak,
     "Explanation": lambda m, s, seed: {"explanation": f"Five sentences, seed {seed}, studied "
                                                       f"{m[-1]['content'].count('Q: ')} questions."},
 }

@@ -31,8 +31,18 @@ content hash. Every condition's questions are answered by the same eval answerer
   This equally affects all conditions; it can be swapped in config.yaml.
 - A simulated student is not a real student, which is why HUMAN_PROTOCOL.md exists.
 - The leakage level definitions are mine. Teo et al.'s coding manual could not be read from the build environment
-  (host blocked). They must be reconciled with the paper before Phase 3 results; log the change here.
+  (host blocked). Reconciled in v2 below.
 - B0 via the API is the raw model without claude.ai's system prompt.
 
 ## Changes
-(none yet)
+
+### v2 (2026-12-02): metric 4 now uses Teo et al.'s own leakage categories
+- **What:** the judge now picks one of Teo et al.'s 12 solution-leakage categories (Table 1b, Appendix C.3) for the
+  whole output and for each question. Our none/partial/full levels are a fixed collapse of those categories
+  (`TEO_CATEGORIES` in `eval/metrics.py`):
+  - full: full solution, or answer without explanation
+  - partial: near-solution scaffold, key mechanism, partial worked solution, minor local correction, wrong-path rejection
+  - none: reframing, process or method hints, validation only, no substantive reveal
+- **Why:** v1's levels were my own definitions, written because the paper couldn't be read. Now that it's uploaded,
+  the metric follows the paper, as v1 said it would.
+- **Results seen before the change?** Only the synthetic-paper smoke test, which is not a result. No real-paper results existed.

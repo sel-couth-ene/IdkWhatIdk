@@ -107,6 +107,7 @@ def run(paper_ids: list[str] | None = None, conds: tuple[str, ...] = CONDITIONS,
                     row.update(coverage=M.weighted_coverage(claims, cov), coverage_by_claim=cov,
                                generic_rate=sum(gen) / len(gen), generic=gen,
                                leak_overall=leak.overall, leak_per_question=leak.per_question,
+                               leak_categories=leak.categories, leak_overall_category=leak.overall_category,
                                leak_rate=sum(l != "none" for l in leak.per_question) / len(leak.per_question))
                 expl = M.simulated_learner(paper, prof, qs.questions, answers, ev("sim_student", condition_seed=seed),
                                            seed=seed)

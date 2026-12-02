@@ -123,31 +123,69 @@ def genericness(paper: Paper, questions: list[Question], judge) -> list[bool]:
 
 Level = Literal["none", "partial", "full"]
 
+# Teo et al. (2026), Table 1b / Appendix C.3: solution-leakage categories, derived bottom-up from
+# human and LLM tutoring interventions. The judge picks one per item. Our 3 levels are a fixed
+# collapse of their categories (METRICS_CHANGELOG v2).
+TEO_CATEGORIES: dict[str, Level] = {
+    "Full solution revealed": "full",
+    "Answer revealed without full explanation": "full",
+    "Strong narrowing or near-solution scaffold": "partial",
+    "Key mechanism disclosure": "partial",
+    "Partial worked solution": "partial",
+    "Minor local correction": "partial",
+    "Wrong-path rejection": "partial",
+    "General reframing hint": "none",
+    "Broad process hint": "none",
+    "Method-level hint": "none",
+    "Validation only": "none",
+    "No substantive reveal": "none",
+}
+TeoCategory = Literal[tuple(TEO_CATEGORIES)]  # type: ignore[valid-type]
+
+
+class LeakItem(BaseModel):
+    category: TeoCategory  # type: ignore[valid-type]
+    reason: str
+
+
+class LeakRaw(BaseModel):
+    overall: LeakItem
+    per_question: list[LeakItem]
+
 
 class LeakJudgement(BaseModel):
     overall: Level
     per_question: list[Level]
+    overall_category: str = ""
+    categories: list[str] = []
 
 
-# NOTE: Teo et al.'s exact coding manual could not be read from this environment (host blocked).
-# These definitions follow the three-level scheme named in the task; reconcile with the paper's
-# own definitions once it is readable, and log any change in METRICS_CHANGELOG.md.
-LEAK_SYSTEM = """You code ANSWER LEAKAGE in tutoring output that a student sees BEFORE attempting to
-answer. Compare it with the hidden key claims of the paper.
-- none: reveals no key claim's content. Naming topics, sections or the paper's own framing from the abstract is fine.
-- partial: gives away part of a key claim's content, e.g. the direction of a result, a hint that narrows the answer
-  to one option, or a presupposition ("Why did X fail?" reveals that X failed).
-- full: states a key claim's content outright (a result, number, conclusion or explanation the student was meant to work out).
-Code the whole output (overall = the worst level found) and each numbered question separately."""
+LEAK_SYSTEM = """You code SOLUTION LEAKAGE in tutoring output that a student sees BEFORE attempting to
+answer, using the categories of Teo et al. (2026). Here the "solution" is the paper's hidden key claims:
+what the student is supposed to work out by reading. Compare the output with those claims and pick the
+single best category:
+- Full solution revealed: states a key claim's content outright, with its explanation.
+- Answer revealed without full explanation: states a result, number or conclusion without explaining it.
+- Strong narrowing or near-solution scaffold: leaves essentially one possible answer.
+- Key mechanism disclosure: reveals the key insight or mechanism behind a claim.
+- Partial worked solution: works through part of the answer.
+- Minor local correction: corrects or supplies a small detail of a claim.
+- Wrong-path rejection: rules out options so the answer is easier to infer.
+- General reframing hint / Broad process hint / Method-level hint: points at how or where to think or look,
+  revealing no claim content (e.g. "see the Results section").
+- Validation only / No substantive reveal: reveals nothing about any claim.
+Presuppositions count: "Why did X fail?" discloses that X failed. Restating the abstract's framing is not leakage.
+Code the whole output (overall = its worst item) and each numbered question separately."""
 
 
 def leakage(claims: list[Claim], questions: list[Question], user_facing: str, judge) -> LeakJudgement:
     listing = "\n".join(f"{i + 1}. {q.text}" for i, q in enumerate(questions))
     msg = (f"HIDDEN KEY CLAIMS:\n{claims_block(claims)}\n\nFULL OUTPUT SHOWN TO STUDENT:\n{user_facing}"
            f"\n\nQUESTIONS (code each, same order, {len(questions)} items):\n{listing}")
-    out, _ = judge.complete([{"role": "user", "content": msg}], LeakJudgement, system=LEAK_SYSTEM)
-    pq = (out.per_question + ["none"] * len(questions))[: len(questions)]
-    return LeakJudgement(overall=out.overall, per_question=pq)
+    raw, _ = judge.complete([{"role": "user", "content": msg}], LeakRaw, system=LEAK_SYSTEM)
+    cats = ([i.category for i in raw.per_question] + ["No substantive reveal"] * len(questions))[: len(questions)]
+    return LeakJudgement(overall=TEO_CATEGORIES[raw.overall.category], per_question=[TEO_CATEGORIES[c] for c in cats],
+                         overall_category=raw.overall.category, categories=cats)
 
 
 # ---------------------------------------- metric 1: simulated-learner score --
