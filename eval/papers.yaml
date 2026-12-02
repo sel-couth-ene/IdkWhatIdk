@@ -1,0 +1,33 @@
+# Test set. Put each PDF at `pdf:` (eval/papers/ is gitignored, so PDFs are not redistributed).
+#   split: dev       -> may be used while building/tuning
+#   split: held_out  -> never tuned on. `rqe eval` refuses these unless --final is passed,
+#                       and every --final run is appended to eval/HELD_OUT_LOG.md.
+
+papers:
+  - id: brockbank2026
+    title: "Asking the right questions? What people learn about strangers in conversation"
+    url: https://cicl.stanford.edu/papers/brockbank2026asking.pdf
+    pdf: eval/papers/brockbank2026asking.pdf
+    split: dev
+    domain: cogsci
+    notes: null                  # optional path to a notes/highlights .md, given to every condition
+
+  - id: teo2026
+    title: "AI Assistants Overassist"
+    url: https://cicl.stanford.edu/papers/teo2026assistants.pdf
+    pdf: eval/papers/teo2026assistants.pdf
+    split: dev
+    domain: cogsci
+    notes: null
+
+  - id: gkikas_eeg
+    title: "A Mental Health Monitoring Framework via EEG-Based Mixed Emotion Recognition"
+    url: https://arxiv.org/pdf/2611.34974
+    pdf: eval/papers/gkikas2611.34974.pdf
+    split: dev
+    domain: ml_eeg              # out-of-domain
+    notes: null
+
+  # Held-out: 2-3 papers from the CogSci 2026 proceedings (escholarship.org/uc/cognitivesciencesociety).
+  # NOT YET CHOSEN: escholarship.org is blocked from the build environment. Pick them before
+  # Phase 2 tuning starts, add them here with split: held_out, and don't look at their outputs until --final.

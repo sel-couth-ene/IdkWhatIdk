@@ -1,0 +1,4 @@
+name: default
+description: "Undergraduate in cognitive science. Has taken intro psych and one intro stats course. Reads papers mostly for coursework."
+known_concepts: [experimental design basics, t-tests, the Big Five]
+weak_concepts: [Bayesian statistics, multilevel models, machine learning]
